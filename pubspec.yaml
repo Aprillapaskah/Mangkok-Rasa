@@ -1,0 +1,56 @@
+name: mangkok_rasa
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cached_network_image: ^3.4.1
+  http: ^1.6.0
+  image_picker: ^1.0.7
+  firebase_core: ^4.4.0
+  firebase_auth: ^6.1.4
+  cloud_firestore: ^6.1.2
+  firebase_storage: ^13.0.6
+  cupertino_icons: ^1.0.8
+  google_fonts: ^7.1.0
+  image: ^4.8.0
+  path_provider: ^2.1.5
+  gal: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/Chef.png
+    - assets/images/Customer.png
+    - assets/images/Kasir.png
+    - assets/images/LogoGambar.png
+    - assets/images/LogoTulisan.png
+    - assets/images/Background_Login.png
+    - assets/images/Background_Menu.png
+    - assets/images/reservasi.png
+    - assets/images/pickup.png
+    - assets/images/QRIS-MANGKOKRASA.jpeg
+
+  fonts:
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-Variable.ttf
+        - asset: assets/fonts/Montserrat-Italic.ttf
+
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Bold.ttf

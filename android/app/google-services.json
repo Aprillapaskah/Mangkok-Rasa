@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "980465413542",
+    "project_id": "mangkok-rasa-aprilla",
+    "storage_bucket": "mangkok-rasa-aprilla.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980465413542:android:3ef1ff0b76ac5b8439b367",
+        "android_client_info": {
+          "package_name": "com.example.mangkok_rasa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDP-0lix1v08jUCkQzBFu5omie_CXhKZ8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
