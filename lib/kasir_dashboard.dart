@@ -10,8 +10,10 @@ import 'kasir_keuangan_page.dart';
 import 'login.dart';
 import 'mangkok_brand_colors.dart';
 import 'mangkok_ui.dart';
+import 'models/order_notification_event.dart';
 import 'services/order_notification_hub.dart';
 import 'widgets/notification_bell_button.dart';
+import 'widgets/order_notification_listener.dart';
 import 'widgets/store_open_toggle.dart';
 
 class KasirDashboardPage extends StatelessWidget {
@@ -57,7 +59,9 @@ class _CashierPageState extends State<CashierPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return OrderNotificationListener(
+      audience: NotificationAudience.kasir,
+      child: Scaffold(
       backgroundColor: MangkokBrandColors.black,
       appBar: AppBar(
         backgroundColor: MangkokBrandColors.surface,
@@ -178,6 +182,7 @@ class _CashierPageState extends State<CashierPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

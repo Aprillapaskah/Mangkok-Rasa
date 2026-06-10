@@ -15,7 +15,11 @@ import 'mangkok_brand_colors.dart';
 import 'widgets/menu_network_image.dart';
 import 'services/order_checkout_context.dart';
 import 'services/store_status_service.dart';
+import 'services/customer_push_notification_service.dart';
 import 'widgets/store_closed_view.dart';
+import 'widgets/customer_order_notification_scope.dart';
+import 'widgets/order_notification_listener.dart';
+import 'models/order_notification_event.dart';
 
 class MenuPage extends StatefulWidget {
   final double? targetKalori;
@@ -37,21 +41,46 @@ class _MenuPageState extends State<MenuPage> {
   bool get _isLoggedIn => FirebaseAuth.instance.currentUser != null;
 
   @override
+  void initState() {
+    super.initState();
+    if (_isLoggedIn && widget.orderType != 'kasir') {
+      CustomerPushNotificationService.instance.activateForCustomer();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return StreamBuilder<bool>(
+    final kasirMenu = widget.orderType == 'kasir';
+    final kasirOrder = OrderCheckoutContext.instance.isKasirOrder;
+    final isCustomerSession = _isLoggedIn && !kasirMenu && !kasirOrder;
+
+    Widget content = StreamBuilder<bool>(
       stream: StoreStatusService.streamIsOpen(),
       builder: (context, storeSnap) {
         final isOpen = storeSnap.data ?? true;
-        final kasirMenu = widget.orderType == 'kasir';
-        final kasirOrder = OrderCheckoutContext.instance.isKasirOrder;
         if (!isOpen && !kasirMenu && !kasirOrder) {
           return StoreClosedView(
             onBack: () => Navigator.maybePop(context),
           );
         }
-        return _buildMenuScaffold(context);
+        final scaffold = _buildMenuScaffold(context);
+
+        if (kasirMenu || kasirOrder) {
+          return OrderNotificationListener(
+            audience: NotificationAudience.kasir,
+            child: scaffold,
+          );
+        }
+
+        return scaffold;
       },
     );
+
+    if (isCustomerSession) {
+      content = CustomerOrderNotificationScope(child: content);
+    }
+
+    return content;
   }
 
   Widget _buildMenuScaffold(BuildContext context) {

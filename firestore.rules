@@ -66,5 +66,19 @@ service cloud.firestore {
       allow create, update: if isKasir() && docId == 'store';
       allow delete: if false;
     }
+
+    // Koordinasi kapasitas meja reservasi (transaksi atomik).
+    match /reservation_slots/{slotId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null;
+      allow delete: if false;
+    }
+
+    // Koordinasi kapasitas slot pickup per jam (transaksi atomik).
+    match /pickup_slots/{slotId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null;
+      allow delete: if false;
+    }
   }
 }

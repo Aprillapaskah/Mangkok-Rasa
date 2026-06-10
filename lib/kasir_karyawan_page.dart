@@ -4,8 +4,11 @@ import 'kasir_karyawan_detail_page.dart';
 import 'kasir_tambah_karyawan.dart';
 import 'mangkok_brand_colors.dart';
 import 'mangkok_ui.dart';
+import 'models/order_notification_event.dart';
 import 'services/auth_service.dart';
+import 'services/order_notification_hub.dart';
 import 'user_role.dart';
+import 'widgets/order_notification_listener.dart';
 
 class KasirKaryawanPage extends StatefulWidget {
   const KasirKaryawanPage({super.key});
@@ -18,8 +21,16 @@ class _KasirKaryawanPageState extends State<KasirKaryawanPage> {
   final _auth = AuthService();
 
   @override
+  void initState() {
+    super.initState();
+    OrderNotificationHub.instance.ensureListening();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return OrderNotificationListener(
+      audience: NotificationAudience.kasir,
+      child: Scaffold(
       backgroundColor: MangkokBrandColors.black,
       appBar: MangkokUi.appBar(title: 'Karyawan'),
       body: MangkokUi.bodyGradient(
@@ -89,6 +100,7 @@ class _KasirKaryawanPageState extends State<KasirKaryawanPage> {
           if (created == true && mounted) setState(() {});
         },
       ),
+    ),
     );
   }
 

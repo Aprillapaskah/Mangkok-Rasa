@@ -9,13 +9,16 @@ import 'mangkok_ui.dart';
 import 'models/firestore_order.dart';
 import 'models/order_notification_event.dart';
 import 'services/order_notification_hub.dart';
+import 'services/chef_push_notification_service.dart';
 import 'services/order_service.dart';
 import 'utils/order_schedule_utils.dart';
+import 'utils/order_queue_sort_utils.dart';
 import 'widgets/chef_schedule_toast.dart';
 import 'widgets/notification_bell_button.dart';
 import 'widgets/order_card.dart';
 import 'widgets/order_notification_listener.dart';
 import 'widgets/order_status_filter_bar.dart';
+import 'widgets/order_type_filter_bar.dart';
 
 class ChefPage extends StatefulWidget {
   const ChefPage({super.key});
@@ -25,15 +28,37 @@ class ChefPage extends StatefulWidget {
 }
 
 class _ChefPageState extends State<ChefPage> {
+  int _tabIndex = 0;
   int _statusIndex = 0;
   Timer? _scheduleTimer;
   final Set<String> _toastShownForOrder = {};
+
+  static const _tabs = ['Semua', 'Reservasi', 'Ambil'];
+  static const _tabIcons = [
+    Icons.grid_view_rounded,
+    Icons.event_seat_rounded,
+    Icons.shopping_bag_rounded,
+  ];
+
+  String? get _orderTypeFilter {
+    switch (_tabIndex) {
+      case 1:
+        return 'reservasi';
+      case 2:
+        return 'pickup';
+      default:
+        return null;
+    }
+  }
+
+  String get _selectedStatus => OrderService.allStatuses[_statusIndex];
 
   @override
   void initState() {
     super.initState();
     OrderNotificationHub.instance.ensureListening();
     OrderNotificationHub.instance.clearChefBadge();
+    ChefPushNotificationService.instance.activateForChef();
     _scheduleTimer = Timer.periodic(
       const Duration(seconds: 30),
       (_) {
@@ -48,8 +73,6 @@ class _ChefPageState extends State<ChefPage> {
     super.dispose();
   }
 
-  String get _selectedStatus => OrderService.allStatuses[_statusIndex];
-
   Map<String, int> _countByStatus(List<FirestoreOrder> orders) {
     final counts = {for (final s in OrderService.allStatuses) s: 0};
 
@@ -61,7 +84,10 @@ class _ChefPageState extends State<ChefPage> {
   }
 
   List<FirestoreOrder> _filterOrders(List<FirestoreOrder> orders) {
-    return orders.where((o) => o.status == _selectedStatus).toList();
+    final filtered = orders
+        .where((order) => order.status == _selectedStatus)
+        .toList(growable: false);
+    return OrderQueueSortUtils.sortBySchedule(filtered);
   }
 
   List<FirestoreOrder> _urgentOrders(List<FirestoreOrder> orders) {
@@ -87,6 +113,7 @@ class _ChefPageState extends State<ChefPage> {
   }
 
   Future<void> _logout() async {
+    await ChefPushNotificationService.instance.deactivateForChef();
     await FirebaseAuth.instance.signOut();
 
     if (!mounted) return;
@@ -148,104 +175,126 @@ class _ChefPageState extends State<ChefPage> {
           ),
         ),
         body: MangkokUi.bodyGradient(
-          child: StreamBuilder<List<FirestoreOrder>>(
-            stream: OrderService.streamOrders(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return _messageView(
-                  icon: Icons.error_outline_rounded,
-                  text: 'Gagal memuat pesanan.',
-                );
-              }
-
-              if (!snapshot.hasData) {
-                return const Center(
-                  child: CircularProgressIndicator(
-                    color: MangkokBrandColors.orange,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OrderTypeFilterBar(
+                labels: _tabs,
+                icons: _tabIcons,
+                selectedIndex: _tabIndex,
+                onSelected: (i) => setState(() => _tabIndex = i),
+              ),
+              Expanded(
+                child: StreamBuilder<List<FirestoreOrder>>(
+                  stream: OrderService.streamOrders(
+                    orderType: _orderTypeFilter,
                   ),
-                );
-              }
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return _messageView(
+                        icon: Icons.error_outline_rounded,
+                        text: 'Gagal memuat pesanan.',
+                      );
+                    }
 
-              final allOrders = snapshot.data!;
-              final urgentAll = _urgentOrders(allOrders);
-              _maybeShowScheduleToasts(urgentAll);
-
-              final counts = _countByStatus(allOrders);
-              final filtered = _filterOrders(allOrders);
-              final urgentFiltered = _urgentOrders(filtered);
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.local_fire_department_rounded,
-                          size: 18,
-                          color:
-                              MangkokBrandColors.orange.withValues(alpha: 0.9),
+                    if (!snapshot.hasData) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: MangkokBrandColors.orange,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Antrian pesanan',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: MangkokBrandColors.cream
-                                .withValues(alpha: 0.85),
+                      );
+                    }
+
+                    final allOrders = snapshot.data!;
+                    final urgentAll = _urgentOrders(allOrders);
+                    _maybeShowScheduleToasts(urgentAll);
+
+                    final counts = _countByStatus(allOrders);
+                    final filtered = _filterOrders(allOrders);
+                    final urgentFiltered = _urgentOrders(filtered);
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 6),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.local_fire_department_rounded,
+                                size: 18,
+                                color: MangkokBrandColors.orange
+                                    .withValues(alpha: 0.9),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Antrian pesanan',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: MangkokBrandColors.cream
+                                      .withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
                           ),
+                        ),
+                        if (urgentAll.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16),
+                            child: _ScheduleAlertBanner(
+                              count: urgentAll.length,
+                              visibleInTab: urgentFiltered.length,
+                              tabName: _selectedStatus,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        OrderStatusFilterBar(
+                          selectedIndex: _statusIndex,
+                          counts: counts,
+                          onSelected: (index) =>
+                              setState(() => _statusIndex = index),
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: filtered.isEmpty
+                              ? _messageView(
+                                  icon: Icons.inbox_rounded,
+                                  text: 'Tidak ada pesanan "$_selectedStatus"',
+                                )
+                              : ListView.builder(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                                  itemCount: filtered.length,
+                                  itemBuilder: (context, index) {
+                                    final order = filtered[index];
+
+                                    return OrderCard(
+                                      key: ValueKey(order.id),
+                                      order: order,
+                                      showCustomer: true,
+                                      showScheduleUrgent: true,
+                                      onStatusChanged: (status) {
+                                        OrderService.updateStatus(
+                                          order.id,
+                                          status,
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
                         ),
                       ],
-                    ),
-                  ),
-                  if (urgentAll.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: _ScheduleAlertBanner(
-                        count: urgentAll.length,
-                        visibleInTab: urgentFiltered.length,
-                        tabName: _selectedStatus,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  OrderStatusFilterBar(
-                    selectedIndex: _statusIndex,
-                    counts: counts,
-                    onSelected: (index) => setState(() => _statusIndex = index),
-                  ),
-                  const SizedBox(height: 10),
-                  Expanded(
-                    child: filtered.isEmpty
-                        ? _messageView(
-                            icon: Icons.inbox_rounded,
-                            text: 'Tidak ada pesanan "$_selectedStatus"',
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final order = filtered[index];
-
-                              return OrderCard(
-                                order: order,
-                                showCustomer: true,
-                                showScheduleUrgent: true,
-                                onStatusChanged: (status) {
-                                  OrderService.updateStatus(order.id, status);
-                                },
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              );
-            },
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),

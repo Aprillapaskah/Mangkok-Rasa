@@ -1,7 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../cart_controller.dart';
 import '../models/firestore_order.dart';
+import '../models/reservation_table_config.dart';
+import '../services/pickup_capacity_service.dart';
+import '../services/reservation_capacity_service.dart';
 
 abstract final class OrderService {
   static const statusDisiapkan = 'Disiapkan';
@@ -20,7 +24,24 @@ abstract final class OrderService {
   static CollectionReference<Map<String, dynamic>> get _col =>
       _db.collection('orders');
 
-  /// Stream semua order; filter opsional per `order_type`.
+  static void _ensureAuthenticated() {
+    if (FirebaseAuth.instance.currentUser == null) {
+      throw Exception(
+        'Sesi login habis. Keluar lalu masuk kembali sebelum membayar.',
+      );
+    }
+  }
+
+  /// Ambil pesanan pickup/reservasi lalu hitung kapasitas (hanya koleksi orders).
+  static Future<List<FirestoreOrder>> _fetchOrdersByType(String orderType) async {
+    final snap = await _col.where('order_type', isEqualTo: orderType).get();
+    return snap.docs.map(FirestoreOrder.fromDoc).toList();
+  }
+
+  /// Stream realtime pesanan (`orders.snapshots()`).
+  ///
+  /// Urutan default: prioritas status → created_at terbaru.
+  /// Halaman dapur/kasir menerapkan [OrderQueueSortUtils] setelah filter tab.
   static Stream<List<FirestoreOrder>> streamOrders({String? orderType}) {
     return _col.snapshots().map((snapshot) {
       var list = snapshot.docs
@@ -64,6 +85,16 @@ abstract final class OrderService {
     await _col.doc(orderId).update({'status': status});
   }
 
+  /// Stream satu pesanan untuk halaman detail pelanggan.
+  static Stream<FirestoreOrder?> streamOrder(String orderId) {
+    return _col.doc(orderId).snapshots().map((doc) {
+      if (!doc.exists) return null;
+      final data = doc.data();
+      if (data == null) return null;
+      return FirestoreOrder.fromMap(doc.id, data);
+    });
+  }
+
   /// Simpan jadwal ambil/reservasi setelah pelanggan memilih jam.
   static Future<void> updateSchedule({
     required String orderId,
@@ -103,6 +134,140 @@ abstract final class OrderService {
       throw Exception('Keranjang kosong.');
     }
 
+    _ensureAuthenticated();
+
+    if (orderType == 'reservasi') {
+      if (scheduledAt == null) {
+        throw Exception('Jadwal reservasi belum dipilih.');
+      }
+      if (reservationPlace == null || reservationPlace.trim().isEmpty) {
+        throw Exception('Tempat duduk belum dipilih.');
+      }
+      return _createReservationOrder(
+        cartItems: cartItems,
+        customerName: customerName,
+        customerEmail: customerEmail,
+        paymentMethod: paymentMethod,
+        proofUrl: proofUrl,
+        scheduledAt: scheduledAt,
+        scheduledTimeLabel: scheduledTimeLabel,
+        reservationSeats: reservationSeats,
+        reservationPlace: reservationPlace,
+      );
+    }
+
+    if (orderType == 'pickup') {
+      if (scheduledAt == null) {
+        throw Exception('Jam pengambilan belum dipilih.');
+      }
+      return _createPickupOrder(
+        cartItems: cartItems,
+        customerName: customerName,
+        customerEmail: customerEmail,
+        paymentMethod: paymentMethod,
+        proofUrl: proofUrl,
+        scheduledAt: scheduledAt,
+        scheduledTimeLabel: scheduledTimeLabel,
+      );
+    }
+
+    final data = _buildOrderData(
+      orderType: orderType,
+      cartItems: cartItems,
+      customerName: customerName,
+      customerEmail: customerEmail,
+      paymentMethod: paymentMethod,
+      proofUrl: proofUrl,
+      scheduledAt: scheduledAt,
+      scheduledTimeLabel: scheduledTimeLabel,
+    );
+
+    final ref = await _col.add(data);
+    return ref.id;
+  }
+
+  static Future<String> _createReservationOrder({
+    required List<CartItem> cartItems,
+    required String customerName,
+    String? customerEmail,
+    required String paymentMethod,
+    String? proofUrl,
+    required DateTime scheduledAt,
+    String? scheduledTimeLabel,
+    int? reservationSeats,
+    required String reservationPlace,
+  }) async {
+    final tableDef = ReservationTableConfig.defByLabel(reservationPlace);
+    if (tableDef == null) {
+      throw ReservationCapacityException('Kategori meja tidak valid.');
+    }
+
+    final data = _buildOrderData(
+      orderType: 'reservasi',
+      cartItems: cartItems,
+      customerName: customerName,
+      customerEmail: customerEmail,
+      paymentMethod: paymentMethod,
+      proofUrl: proofUrl,
+      scheduledAt: scheduledAt,
+      scheduledTimeLabel: scheduledTimeLabel,
+      reservationSeats: reservationSeats,
+      reservationPlace: tableDef.label,
+    );
+
+    final existing = await _fetchOrdersByType('reservasi');
+    ReservationCapacityService.ensureAvailable(
+      orders: existing,
+      reservationPlace: tableDef.label,
+      scheduledAt: scheduledAt,
+    );
+
+    final ref = await _col.add(data);
+    return ref.id;
+  }
+
+  static Future<String> _createPickupOrder({
+    required List<CartItem> cartItems,
+    required String customerName,
+    String? customerEmail,
+    required String paymentMethod,
+    String? proofUrl,
+    required DateTime scheduledAt,
+    String? scheduledTimeLabel,
+  }) async {
+    final data = _buildOrderData(
+      orderType: 'pickup',
+      cartItems: cartItems,
+      customerName: customerName,
+      customerEmail: customerEmail,
+      paymentMethod: paymentMethod,
+      proofUrl: proofUrl,
+      scheduledAt: scheduledAt,
+      scheduledTimeLabel: scheduledTimeLabel,
+    );
+
+    final existing = await _fetchOrdersByType('pickup');
+    PickupCapacityService.ensureAvailable(
+      orders: existing,
+      scheduledAt: scheduledAt,
+    );
+
+    final ref = await _col.add(data);
+    return ref.id;
+  }
+
+  static Map<String, dynamic> _buildOrderData({
+    required String orderType,
+    required List<CartItem> cartItems,
+    required String customerName,
+    String? customerEmail,
+    required String paymentMethod,
+    String? proofUrl,
+    DateTime? scheduledAt,
+    String? scheduledTimeLabel,
+    int? reservationSeats,
+    String? reservationPlace,
+  }) {
     final items = cartItems
         .map(
           (item) => {
@@ -118,7 +283,7 @@ abstract final class OrderService {
 
     final total = cartItems.fold<int>(0, (acc, i) => acc + i.totalPrice);
 
-    final data = <String, dynamic>{
+    return {
       'order_type': orderType,
       'items': items,
       'total_price': total,
@@ -143,11 +308,7 @@ abstract final class OrderService {
       if (proofUrl != null && proofUrl.isNotEmpty) 'payment_proof_url': proofUrl,
       'payment_completed_at': FieldValue.serverTimestamp(),
     };
-
-    final ref = await _col.add(data);
-    return ref.id;
   }
-
   /// Hitung ringkasan penjualan dari daftar order (sudah difilter tanggal).
   static SalesSummary buildSalesSummary(List<FirestoreOrder> orders) {
     if (orders.isEmpty) return SalesSummary.empty;

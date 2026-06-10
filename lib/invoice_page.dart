@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'cart_controller.dart';
+import 'customer_pesanan_page.dart';
 import 'services/order_checkout_context.dart';
 import 'price_format.dart';
 import 'mangkok_brand_colors.dart';
@@ -150,9 +151,23 @@ class InvoicePage extends StatelessWidget {
                 child: MangkokGradientButton(
                   label: 'Selesai',
                   onPressed: () {
+                    final isKasir =
+                        OrderCheckoutContext.instance.isKasirOrder;
                     cart.clearCart();
                     OrderCheckoutContext.instance.clear();
-                    Navigator.popUntil(context, (route) => route.isFirst);
+
+                    if (isKasir) {
+                      Navigator.popUntil(context, (route) => route.isFirst);
+                      return;
+                    }
+
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CustomerPesananPage(),
+                      ),
+                      (route) => route.isFirst,
+                    );
                   },
                 ),
               ),

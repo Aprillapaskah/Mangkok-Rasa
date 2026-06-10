@@ -6,6 +6,7 @@ import 'models/firestore_order.dart';
 import 'models/order_notification_event.dart';
 import 'services/order_notification_hub.dart';
 import 'services/order_service.dart';
+import 'utils/order_queue_sort_utils.dart';
 import 'widgets/notification_bell_button.dart';
 import 'widgets/order_card.dart';
 import 'widgets/order_notification_listener.dart';
@@ -52,7 +53,9 @@ class _KasirPesananPageState extends State<KasirPesananPage> {
   }
 
   List<FirestoreOrder> _filterOrders(List<FirestoreOrder> orders) {
-    return orders.where((o) => o.status == _selectedStatus).toList();
+    final filtered =
+        orders.where((o) => o.status == _selectedStatus).toList();
+    return OrderQueueSortUtils.sortBySchedule(filtered);
   }
 
   @override

@@ -15,6 +15,9 @@ import 'edit_grup_menu_page.dart';
 import 'edit_menu_page.dart';
 import 'mangkok_brand_colors.dart';
 import 'mangkok_ui.dart';
+import 'models/order_notification_event.dart';
+import 'services/order_notification_hub.dart';
+import 'widgets/order_notification_listener.dart';
 
 class KasirMenuPage extends StatefulWidget {
   const KasirMenuPage({super.key});
@@ -37,6 +40,7 @@ class _KasirMenuPageState extends State<KasirMenuPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    OrderNotificationHub.instance.ensureListening();
   }
 
   @override
@@ -47,7 +51,9 @@ class _KasirMenuPageState extends State<KasirMenuPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return OrderNotificationListener(
+      audience: NotificationAudience.kasir,
+      child: Scaffold(
       backgroundColor: MangkokBrandColors.black,
       appBar: AppBar(
         backgroundColor: MangkokBrandColors.surface,
@@ -103,6 +109,7 @@ class _KasirMenuPageState extends State<KasirMenuPage>
         onPressed: () => _showTambahMenu(context),
         child: const Icon(Icons.add_rounded),
       ),
+    ),
     );
   }
 
@@ -128,6 +135,7 @@ class _KasirMenuPageState extends State<KasirMenuPage>
         }
 
         final menus = snapshot.data!;
+
         final groupedMenus = _groupMenuByGrup(menus);
 
         return ListView(

@@ -74,4 +74,41 @@ abstract final class OrderScheduleUtils {
     return '${dt.hour.toString().padLeft(2, '0')}:'
         '${dt.minute.toString().padLeft(2, '0')}';
   }
+
+  /// Apakah pesanan punya jadwal ambil/penyajian (untuk antrian dapur/kasir).
+  static bool hasScheduledService(FirestoreOrder order) {
+    return order.scheduledAt != null ||
+        (order.scheduledTimeLabel?.trim().isNotEmpty ?? false);
+  }
+
+  /// Jadwal efektif untuk sorting — selaras dengan [FirestoreOrder.timeLabel].
+  static DateTime effectiveScheduleForQueue(FirestoreOrder order) {
+    final at = order.scheduledAt;
+    if (at != null) return at;
+
+    final fromLabel = scheduleDateTimeFromLabel(order.scheduledTimeLabel);
+    if (fromLabel != null) return fromLabel;
+
+    return order.createdAt ?? DateTime(9999, 12, 31);
+  }
+
+  /// Parse label jam (mis. `10:00`) menjadi [DateTime] terdekat.
+  static DateTime? scheduleDateTimeFromLabel(String? label) {
+    if (label == null) return null;
+    final trimmed = label.trim();
+    if (trimmed.isEmpty) return null;
+
+    final direct = DateTime.tryParse(trimmed);
+    if (direct != null) return direct;
+
+    final match = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(trimmed);
+    if (match == null) return null;
+
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2)!);
+    if (hour == null || minute == null) return null;
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+
+    return dateTimeFromTimeOfDay(TimeOfDay(hour: hour, minute: minute));
+  }
 }

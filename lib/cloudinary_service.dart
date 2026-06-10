@@ -37,6 +37,24 @@ class CloudinaryService {
     File imageFile,
     CloudinaryUploadKind kind,
   ) async {
+    Object? lastError;
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        return await _uploadOnce(imageFile, kind);
+      } catch (e) {
+        lastError = e;
+        if (attempt < 3) {
+          await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+        }
+      }
+    }
+    throw Exception('Upload gambar ke Cloudinary gagal: $lastError');
+  }
+
+  static Future<String> _uploadOnce(
+    File imageFile,
+    CloudinaryUploadKind kind,
+  ) async {
     try {
       final config = _settings[kind]!;
       final compressedBytes = await _compressToJpeg(
@@ -61,15 +79,22 @@ class CloudinaryService {
         ),
       );
 
-      final response = await request.send();
+      final client = http.Client();
+      try {
+        final response = await client.send(request).timeout(
+          const Duration(seconds: 60),
+        );
 
-      if (response.statusCode == 200) {
-        final resData = await response.stream.bytesToString();
-        final data = json.decode(resData);
-        return data['secure_url'] as String;
+        if (response.statusCode == 200) {
+          final resData = await response.stream.bytesToString();
+          final data = json.decode(resData);
+          return data['secure_url'] as String;
+        }
+
+        throw Exception('Upload gagal dengan status ${response.statusCode}');
+      } finally {
+        client.close();
       }
-
-      throw Exception('Upload gagal dengan status ${response.statusCode}');
     } catch (e) {
       throw Exception('Upload gambar ke Cloudinary gagal: $e');
     }

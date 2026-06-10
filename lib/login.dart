@@ -206,168 +206,169 @@ class _LoginAsPageState extends State<LoginAsPage>
         _handleBackPress();
       },
       child: Scaffold(
-      backgroundColor: MangkokBrandColors.black,
-      resizeToAvoidBottomInset: true,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // ── Wallpaper background ──
-          Image.asset(
-            'assets/images/Background_Login.png',
-            fit: BoxFit.cover,
-          ),
-          // ── Gradient fade overlay ──
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xD0000000),
-                  Color(0xA0000000),
-                  Color(0xFF0E0E0E),
-                ],
-                stops: [0.0, 0.45, 1.0],
-              ),
+        backgroundColor: MangkokBrandColors.black,
+        resizeToAvoidBottomInset: true,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // ── Wallpaper background ──
+            Image.asset(
+              'assets/images/Background_Login.png',
+              fit: BoxFit.cover,
             ),
-          ),
-          // ── Neon glow top accent ──
-          Positioned(
-            top: -80,
-            left: -60,
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
+            // ── Gradient fade overlay ──
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                   colors: [
-                    MangkokBrandColors.orange.withValues(alpha: 0.22),
-                    Colors.transparent,
+                    Color(0xD0000000),
+                    Color(0xA0000000),
+                    Color(0xFF0E0E0E),
                   ],
+                  stops: [0.0, 0.45, 1.0],
                 ),
               ),
             ),
-          ),
-          Positioned(
-            top: -40,
-            right: -80,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    MangkokBrandColors.yellow.withValues(alpha: 0.10),
-                    Colors.transparent,
-                  ],
+            // ── Neon glow top accent ──
+            Positioned(
+              top: -80,
+              left: -60,
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      MangkokBrandColors.orange.withValues(alpha: 0.22),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          // ── Main content (logo pinned, form+menu scrollable) ──
-          SafeArea(
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Column(
-                  children: [
-                    // ── PINNED: Logo + judul (tidak ikut scroll) ──
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                      child: _Logo(),
-                    ),
-                    const SizedBox(height: 20),
-                    // ── SCROLLABLE: form + tombol + menu andalan ──
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // ── Login card (glassmorphism) ──
-                            _LoginCard(
-                              usernameCtrl: _usernameCtrl,
-                              passwordCtrl: _passwordCtrl,
-                              obscure: _obscure,
-                              loading: _loading,
-                              onToggleObscure: () =>
-                                  setState(() => _obscure = !_obscure),
-                              onLogin: _login,
-                            ),
-                            const SizedBox(height: 20),
-                            // ── Divider ──
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Divider(
-                                    color: MangkokBrandColors.cream
-                                        .withValues(alpha: 0.15),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14),
-                                  child: Text(
-                                    'atau',
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 12,
+            Positioned(
+              top: -40,
+              right: -80,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      MangkokBrandColors.yellow.withValues(alpha: 0.10),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // ── Main content (logo pinned, form+menu scrollable) ──
+            SafeArea(
+              child: FadeTransition(
+                opacity: _fadeAnim,
+                child: SlideTransition(
+                  position: _slideAnim,
+                  child: Column(
+                    children: [
+                      // ── PINNED: Logo + judul (tidak ikut scroll) ──
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                        child: _Logo(),
+                      ),
+                      const SizedBox(height: 20),
+                      // ── SCROLLABLE: form + tombol + menu andalan ──
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              // ── Login card (glassmorphism) ──
+                              _LoginCard(
+                                usernameCtrl: _usernameCtrl,
+                                passwordCtrl: _passwordCtrl,
+                                obscure: _obscure,
+                                loading: _loading,
+                                onToggleObscure: () =>
+                                    setState(() => _obscure = !_obscure),
+                                onLogin: _login,
+                              ),
+                              const SizedBox(height: 20),
+                              // ── Divider ──
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Divider(
                                       color: MangkokBrandColors.cream
-                                          .withValues(alpha: 0.45),
+                                          .withValues(alpha: 0.15),
                                     ),
                                   ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14),
+                                    child: Text(
+                                      'atau',
+                                      style: TextStyle(
+                                        fontFamily: 'Poppins',
+                                        fontSize: 12,
+                                        color: MangkokBrandColors.cream
+                                            .withValues(alpha: 0.45),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Divider(
+                                      color: MangkokBrandColors.cream
+                                          .withValues(alpha: 0.15),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (!isOpen) ...[
+                                const SizedBox(height: 12),
+                                const StoreClosedView(compact: true),
+                                const SizedBox(height: 16),
+                              ],
+                              if (isOpen) ...[
+                                const SizedBox(height: 16),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 52,
+                                  child: _NeonOutlinedButton(
+                                    label: 'Lihat Menu',
+                                    icon: Icons.restaurant_menu_rounded,
+                                    onPressed: () => _openMenuIfOpen(context),
+                                  ),
                                 ),
-                                Expanded(
-                                  child: Divider(
-                                    color: MangkokBrandColors.cream
-                                        .withValues(alpha: 0.15),
+                                const SizedBox(height: 32),
+                                _FeaturedMenuSection(),
+                                const SizedBox(height: 20),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 52,
+                                  child: _GhostButton(
+                                    label: 'Buat Akun Baru',
+                                    onPressed: () =>
+                                        _openRegisterIfOpen(context),
                                   ),
                                 ),
                               ],
-                            ),
-                            if (!isOpen) ...[
-                              const SizedBox(height: 12),
-                              const StoreClosedView(compact: true),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 28),
                             ],
-                            if (isOpen) ...[
-                              const SizedBox(height: 16),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 52,
-                                child: _NeonOutlinedButton(
-                                  label: 'Lihat Menu',
-                                  icon: Icons.restaurant_menu_rounded,
-                                  onPressed: () => _openMenuIfOpen(context),
-                                ),
-                              ),
-                              const SizedBox(height: 32),
-                              _FeaturedMenuSection(),
-                              const SizedBox(height: 20),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 52,
-                                child: _GhostButton(
-                                  label: 'Buat Akun Baru',
-                                  onPressed: () => _openRegisterIfOpen(context),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 28),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -444,7 +445,8 @@ class _ExitAppDialog extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: MangkokBrandColors.cream,
                           side: BorderSide(
-                            color: MangkokBrandColors.cream.withValues(alpha: 0.35),
+                            color: MangkokBrandColors.cream
+                                .withValues(alpha: 0.35),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
@@ -736,7 +738,7 @@ class _FeaturedMenuSection extends StatelessWidget {
                     ),
                   ),
                   child: const Text(
-                    'Tebaik',
+                    'Terbaik',
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 10,

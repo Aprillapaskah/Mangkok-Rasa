@@ -41,9 +41,9 @@ abstract final class CalorieMenuUtils {
       if (m.aktif == false) return false;
       if (isDrinkGroup(m.grupMenu)) return false;
       if (m.kalori <= 0) return false;
-      return m.kalori <= limit;
+      return m.kalori <= limit; //Fungsi Kelayakan
     }).toList()
-      ..sort((a, b) => b.kalori.compareTo(a.kalori));
+      ..sort((a, b) => b.kalori.compareTo(a.kalori)); //Pengurutan Menu
   }
 
   static List<MenuItemModel> recommendedDrinks(

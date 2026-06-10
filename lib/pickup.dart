@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'reservasi.dart';
 import 'models/firestore_order.dart';
@@ -5,6 +7,7 @@ import 'order_service.dart';
 import 'mangkok_brand_colors.dart';
 import 'mangkok_ui.dart';
 import 'widgets/order_card.dart';
+import 'widgets/pickup_capacity_overview.dart';
 
 class PickupOrderPage extends StatefulWidget {
   const PickupOrderPage({super.key});
@@ -16,8 +19,23 @@ class PickupOrderPage extends StatefulWidget {
 class _PickupOrderPageState extends State<PickupOrderPage> {
   final int _currentIndex = 1;
   int _selectedStatus = 0;
+  Timer? _refreshTimer;
 
   final List<String> _status = ['Disiapkan', 'Siap', 'Akan Datang', 'Selesai'];
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,34 +109,46 @@ class _PickupOrderPageState extends State<PickupOrderPage> {
                     );
                   }
 
-                  final orders = snapshot.data!
+                  final allOrders = snapshot.data!;
+                  final orders = allOrders
                       .where((o) => o.status == _status[_selectedStatus])
                       .toList();
 
-                  if (orders.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'Tidak ada pesanan',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          color: MangkokBrandColors.cream.withValues(alpha: 0.45),
-                        ),
+                  return Column(
+                    children: [
+                      PickupCapacityOverview(orders: allOrders),
+                      const SizedBox(height: 6),
+                      Expanded(
+                        child: orders.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'Tidak ada pesanan',
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    color: MangkokBrandColors.cream
+                                        .withValues(alpha: 0.45),
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                itemCount: orders.length,
+                                itemBuilder: (_, i) {
+                                  final order = orders[i];
+                                  return OrderCard(
+                                    order: order,
+                                    onStatusChanged: (status) {
+                                      OrderService.updateStatus(
+                                        order.id,
+                                        status,
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
                       ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: orders.length,
-                    itemBuilder: (_, i) {
-                      final order = orders[i];
-                      return OrderCard(
-                        order: order,
-                        onStatusChanged: (status) {
-                          OrderService.updateStatus(order.id, status);
-                        },
-                      );
-                    },
+                    ],
                   );
                 },
               ),

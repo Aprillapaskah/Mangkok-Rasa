@@ -23,6 +23,9 @@ dependencies:
   image: ^4.8.0
   path_provider: ^2.1.5
   gal: ^2.3.2
+  firebase_messaging: ^16.0.0
+  flutter_local_notifications: ^19.0.0
+  audioplayers: ^6.4.0
 
 dev_dependencies:
   flutter_test:
@@ -43,6 +46,7 @@ flutter:
     - assets/images/reservasi.png
     - assets/images/pickup.png
     - assets/images/QRIS-MANGKOKRASA.jpeg
+    - assets/sounds/new_order.wav
 
   fonts:
     - family: Montserrat

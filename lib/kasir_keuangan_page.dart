@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'mangkok_brand_colors.dart';
 import 'mangkok_ui.dart';
 import 'models/firestore_order.dart';
+import 'models/order_notification_event.dart';
 import 'price_format.dart';
+import 'services/order_notification_hub.dart';
 import 'services/order_service.dart';
+import 'widgets/order_notification_listener.dart';
 
 class KasirKeuanganPage extends StatefulWidget {
   const KasirKeuanganPage({super.key});
@@ -24,8 +27,16 @@ class _KasirKeuanganPageState extends State<KasirKeuanganPage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    OrderNotificationHub.instance.ensureListening();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return OrderNotificationListener(
+      audience: NotificationAudience.kasir,
+      child: Scaffold(
       backgroundColor: MangkokBrandColors.black,
       appBar: MangkokUi.appBar(title: 'Keuangan'),
       body: MangkokUi.bodyGradient(
@@ -219,6 +230,7 @@ class _KasirKeuanganPageState extends State<KasirKeuanganPage> {
           },
         ),
       ),
+    ),
     );
   }
 

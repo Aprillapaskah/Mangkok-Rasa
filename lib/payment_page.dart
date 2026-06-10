@@ -14,6 +14,8 @@ import 'price_format.dart';
 import 'services/order_checkout_context.dart';
 import 'services/payment_proof_service.dart';
 import 'services/qris_download_service.dart';
+import 'utils/payment_error_utils.dart';
+import 'widgets/customer_order_notification_scope.dart';
 
 class PaymentPage extends StatefulWidget {
   const PaymentPage({super.key});
@@ -144,7 +146,7 @@ class _PaymentPageState extends State<PaymentPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      _snack('Pembayaran gagal: $e', isError: true);
+      _snack('Pembayaran gagal: ${PaymentErrorUtils.format(e)}', isError: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -181,7 +183,8 @@ class _PaymentPageState extends State<PaymentPage> {
   Widget build(BuildContext context) {
     final total = _cart.totalPrice;
 
-    return Scaffold(
+    return CustomerOrderNotificationScope(
+      child: Scaffold(
       backgroundColor: MangkokBrandColors.black,
       appBar: MangkokUi.appBar(title: 'Pembayaran'),
       body: MangkokUi.bodyGradient(
@@ -261,6 +264,7 @@ class _PaymentPageState extends State<PaymentPage> {
           ],
         ),
       ),
+    ),
     );
   }
 }

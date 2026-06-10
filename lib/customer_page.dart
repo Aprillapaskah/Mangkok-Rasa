@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 
 import 'calorie_page.dart';
 import 'cart_controller.dart';
+import 'customer_pesanan_page.dart';
 import 'login.dart';
 import 'menu_page.dart';
 import 'navigation/role_navigation.dart';
 import 'services/order_checkout_context.dart';
+import 'services/customer_push_notification_service.dart';
+import 'widgets/customer_order_notification_scope.dart';
 import 'mangkok_brand_colors.dart';
 import 'mangkok_ui.dart';
 
@@ -20,6 +23,7 @@ class CustomerHomePage extends StatelessWidget {
   final bool isKasirOrder;
 
   Future<void> _logout(BuildContext context) async {
+    await CustomerPushNotificationService.instance.deactivateForCustomer();
     await FirebaseAuth.instance.signOut();
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
@@ -53,7 +57,7 @@ class CustomerHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final home = Scaffold(
       backgroundColor: MangkokBrandColors.black,
       appBar: MangkokUi.appBar(
         title: isKasirOrder ? 'Pesan untuk pelanggan' : 'Layanan',
@@ -127,6 +131,19 @@ class CustomerHomePage extends StatelessWidget {
                       ),
                       if (!isKasirOrder)
                         MangkokActionCard(
+                          icon: Icons.receipt_long_rounded,
+                          title: 'Pesanan saya',
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              RoleNavigation.fadeRoute(
+                                const CustomerPesananPage(),
+                              ),
+                            );
+                          },
+                        ),
+                      if (!isKasirOrder)
+                        MangkokActionCard(
                           icon: Icons.local_fire_department_rounded,
                           title: 'Hitung kalori',
                           onTap: () {
@@ -145,5 +162,11 @@ class CustomerHomePage extends StatelessWidget {
         ),
       ),
     );
+
+    if (isKasirOrder || FirebaseAuth.instance.currentUser == null) {
+      return home;
+    }
+
+    return CustomerOrderNotificationScope(child: home);
   }
 }

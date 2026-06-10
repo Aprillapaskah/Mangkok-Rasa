@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
 import '../mangkok_brand_colors.dart';
 import '../models/firestore_order.dart';
+import '../services/order_notification_sound_service.dart';
 import '../utils/order_schedule_utils.dart';
 
 /// Popup peringatan jadwal untuk halaman dapur.
 abstract final class ChefScheduleToast {
   static void show(BuildContext context, FirestoreOrder order) {
+    unawaited(OrderNotificationSoundService.play());
+
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
 

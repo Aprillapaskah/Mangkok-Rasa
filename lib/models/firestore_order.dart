@@ -164,6 +164,13 @@ class FirestoreOrder {
     return null;
   }
 
+  /// Nomor pesanan singkat untuk notifikasi & UI (6 karakter terakhir ID).
+  String get orderNumberLabel {
+    if (id.isEmpty) return '#-';
+    if (id.length <= 8) return '#${id.toUpperCase()}';
+    return '#${id.substring(id.length - 6).toUpperCase()}';
+  }
+
   String get orderTypeLabel {
     switch (orderType) {
       case 'reservasi':

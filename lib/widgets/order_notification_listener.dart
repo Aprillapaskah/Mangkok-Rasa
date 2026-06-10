@@ -1,19 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/order_notification_event.dart';
 import '../services/order_notification_hub.dart';
+import '../services/order_notification_sound_service.dart';
+import '../services/push_messaging_service.dart';
+import '../utils/customer_order_notification_utils.dart';
+import '../utils/order_notification_dedup.dart';
 import 'futuristic_order_toast.dart';
 
-/// Menampilkan popup saat hub mendeteksi event baru untuk [audience].
+/// Menampilkan popup + bunyi saat hub mendeteksi event baru untuk [audience].
 class OrderNotificationListener extends StatefulWidget {
   const OrderNotificationListener({
     super.key,
     required this.audience,
     required this.child,
+    this.eventFilter,
   });
 
   final NotificationAudience audience;
   final Widget child;
+  final bool Function(OrderNotificationEvent event)? eventFilter;
 
   @override
   State<OrderNotificationListener> createState() =>
@@ -21,28 +29,56 @@ class OrderNotificationListener extends StatefulWidget {
 }
 
 class _OrderNotificationListenerState extends State<OrderNotificationListener> {
+  StreamSubscription<OrderNotificationEvent>? _eventSub;
+
   @override
   void initState() {
     super.initState();
     OrderNotificationHub.instance.ensureListening();
-    OrderNotificationHub.instance.addListener(_onHubChanged);
+    _eventSub = OrderNotificationHub.instance.events.listen(_onEvent);
   }
 
   @override
   void dispose() {
-    OrderNotificationHub.instance.removeListener(_onHubChanged);
+    _eventSub?.cancel();
     super.dispose();
   }
 
-  void _onHubChanged() {
+  void _onEvent(OrderNotificationEvent event) {
     if (!mounted) return;
-
-    final events =
-        OrderNotificationHub.instance.consumeFor(widget.audience);
-
-    for (final event in events) {
-      FuturisticOrderToast.show(context, event: event);
+    if (!event.matches(widget.audience)) return;
+    if (widget.eventFilter != null && widget.eventFilter!(event) == false) {
+      return;
     }
+    if (!OrderNotificationDedup.shouldDeliver(widget.audience, event)) {
+      return;
+    }
+
+    if (widget.audience == NotificationAudience.customer &&
+        event.kind == OrderNotificationKind.statusChanged &&
+        CustomerOrderNotificationUtils.shouldNotify(event.order)) {
+      PushMessagingService.instance.markStatusHandled(
+        event.order.id,
+        event.order.status,
+      );
+    }
+
+    unawaited(OrderNotificationSoundService.play());
+
+    final isStaff = widget.audience == NotificationAudience.chef ||
+        widget.audience == NotificationAudience.kasir;
+
+    FuturisticOrderToast.show(
+      context,
+      event: event,
+      audience: widget.audience,
+      persistent: isStaff,
+      onTap: widget.audience == NotificationAudience.customer
+          ? () => PushMessagingService.instance.openOrderDetail(
+                event.order.id,
+              )
+          : null,
+    );
   }
 
   @override

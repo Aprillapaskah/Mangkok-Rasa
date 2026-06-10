@@ -7,6 +7,9 @@ import '../models/order_notification_event.dart';
 import 'order_service.dart';
 
 /// Pantau perubahan pesanan Firestore — badge & popup in-app.
+///
+/// Menggunakan [OrderService.streamOrders] (realtime snapshot).
+/// Event dibroadcast ke semua [OrderNotificationListener] yang relevan.
 class OrderNotificationHub extends ChangeNotifier {
   OrderNotificationHub._();
 
@@ -17,7 +20,11 @@ class OrderNotificationHub extends ChangeNotifier {
   final Set<String> _knownIds = {};
   bool _ready = false;
 
-  final List<OrderNotificationEvent> _pending = [];
+  final _eventController =
+      StreamController<OrderNotificationEvent>.broadcast();
+
+  /// Aliran event realtime — setiap listener memfilter audience sendiri.
+  Stream<OrderNotificationEvent> get events => _eventController.stream;
 
   int chefBadgeCount = 0;
   int kasirBadgeCount = 0;
@@ -44,7 +51,7 @@ class OrderNotificationHub extends ChangeNotifier {
       if (!_knownIds.contains(order.id)) {
         _knownIds.add(order.id);
         _lastStatus[order.id] = order.status;
-        _enqueue(
+        _publish(
           OrderNotificationEvent(
             kind: OrderNotificationKind.newOrder,
             order: order,
@@ -58,7 +65,7 @@ class OrderNotificationHub extends ChangeNotifier {
       final prev = _lastStatus[order.id];
       if (prev != null && prev != order.status) {
         _lastStatus[order.id] = order.status;
-        _enqueue(
+        _publish(
           OrderNotificationEvent(
             kind: OrderNotificationKind.statusChanged,
             order: order,
@@ -66,27 +73,17 @@ class OrderNotificationHub extends ChangeNotifier {
           ),
         );
         kasirBadgeCount++;
+        chefBadgeCount++;
       }
     }
 
     notifyListeners();
   }
 
-  void _enqueue(OrderNotificationEvent event) {
-    _pending.add(event);
-  }
-
-  /// Ambil event untuk audience lalu hapus dari antrian.
-  List<OrderNotificationEvent> consumeFor(NotificationAudience audience) {
-    final taken = <OrderNotificationEvent>[];
-    _pending.removeWhere((e) {
-      if (e.matches(audience)) {
-        taken.add(e);
-        return true;
-      }
-      return false;
-    });
-    return taken;
+  void _publish(OrderNotificationEvent event) {
+    if (_eventController.isClosed) return;
+    _eventController.add(event);
+    notifyListeners();
   }
 
   void clearChefBadge() {
@@ -102,6 +99,7 @@ class OrderNotificationHub extends ChangeNotifier {
   @override
   void dispose() {
     _subscription?.cancel();
+    _eventController.close();
     super.dispose();
   }
 }
